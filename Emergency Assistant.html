@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🚑 Emergency Patient Chatbot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #e53935, #ffb300);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      width: 95%;
+      max-width: 900px;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: row;
+      margin-bottom: 40px;
+      position: relative;
+    }
+    .chat-section, .body-map-section {
+      padding: 20px;
+    }
+    .chat-section {
+      flex: 2;
+      display: flex;
+      flex-direction: column;
+    }
+    .header {
+      background: #d32f2f;
+      color: #fff;
+      padding: 15px;
+      font-size: 1.3em;
+      text-align: center;
+      border-radius: 10px;
+    }
+    .chat-box {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+      background: #fafafa;
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      height: 250px;
+    }
+    .msg {
+      max-width: 75%;
+      margin: 8px 0;
+      padding: 10px 15px;
+      border-radius: 20px;
+    }
+    .user { align-self: flex-end; background: #1976d2; color: white; }
+    .bot { align-self: flex-start; background: #e0e0e0; }
+    .input-area {
+      display: flex;
+      margin-top: 10px;
+    }
+    .input-area input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px 0 0 8px;
+      outline: none;
+    }
+    .input-area button {
+      padding: 10px;
+      border: none;
+      cursor: pointer;
+      background: #1976d2;
+      color: white;
+      border-radius: 0 8px 8px 0;
+    }
+    .quick-buttons button {
+      margin: 5px 5px 0 0;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background: #eee;
+    }
+    .sos-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: #c62828;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      font-size: 1.2em;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+    .sos-popup {
+      display: none;
+      position: absolute;
+      top: 80px;
+      right: 20px;
+      background: #fff;
+      border: 2px solid #d32f2f;
+      padding: 15px;
+      border-radius: 10px;
+      z-index: 999;
+    }
+    .sos-popup a {
+      display: block;
+      margin: 8px 0;
+      text-decoration: none;
+      color: #1976d2;
+      font-weight: bold;
+    }
+    .body-map-section {
+      flex: 1;
+      text-align: center;
+    }
+    .body-part {
+      cursor: pointer;
+      background: #ffebee;
+      padding: 5px;
+      margin: 3px;
+      border-radius: 8px;
+      border: 1px solid #d32f2f;
+      font-size: 0.9em;
+    }
+    iframe {
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="chat-section">
+    <div class="header">🚨 Emergency Assistant</div>
+    <button class="sos-btn" onclick="toggleSOS()">SOS</button>
+    <div class="sos-popup" id="sosPopup">
+      <a href="tel:102" onclick="sendLocationAuto('Ambulance')">🚑 Ambulance: 102</a>
+      <a href="tel:101" onclick="sendLocationAuto('Fire Service')">🔥 Fire: 101</a>
+      <a href="tel:100" onclick="sendLocationAuto('Police')">🚓 Police: 100</a>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+      <div class="msg bot">🤖 Hello! How can I help you today?</div>
+    </div>
+
+    <div class="quick-buttons">
+      <button onclick="quickReply('I need an ambulance')">🚑 Need Ambulance</button>
+      <button onclick="quickReply('There is a fire')">🔥 Fire Emergency</button>
+      <button onclick="quickReply('Call police')">🚓 Call Police</button>
+      <button onclick="quickReply('Show me first aid info')">🩺 First Aid Info</button>
+      <button onclick="quickReply('I have a burn')">🔥 I have a burn</button>
+      <button onclick="quickReply('I got cut')">✂ I got cut</button>
+      <button onclick="quickReply('Someone fainted')">😵‍💫 Someone fainted</button>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="Type your message..." onkeydown="if(event.key==='Enter'){sendMessage();}">
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <div class="body-map-section">
+    <h3>🧍 Click a body part</h3>
+    <div onclick="handleBodyClick('Hand')" class="body-part">🖐 Hand</div>
+    <div onclick="handleBodyClick('Head')" class="body-part">🧠 Head</div>
+    <div onclick="handleBodyClick('Leg')" class="body-part">🦵 Leg</div>
+    <div onclick="handleBodyClick('Chest')" class="body-part">🫁 Chest</div>
+    <div onclick="handleBodyClick('Back')" class="body-part">⬅ Back</div>
+  </div>
+</div>
+
+<!-- Video Section -->
+<div style="width: 95%; max-width: 900px;">
+  <h2 style="color:white; text-align:center;">🩺 Emergency Video Guides</h2>
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; justify-content: center;">
+
+    <!-- Videos -->
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">💓 CPR</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/BQNNOh8c8ks" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">🤢 Stomach Pain</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/sFOg1OVd32M" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">🧣 Neck Injury</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/015bmtGdOuw" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">⬅ Back Pain</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/r3Ybu5wF4_w" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">🖐 Hand Injury</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/qhY50BjJzEE" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">🧠 Head Injury</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/Wu53L0oKkKg" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">🩹 First Aid</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/5OKFljZ2GQE" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">🔥 Burns</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/zExT8eNLnR0" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">✂ Cuts</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/AhANvBB9hz0" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">⚠ Sharp Objects</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/q2ticCkMsA0" allowfullscreen></iframe></div>
+    <div style="flex: 1; min-width: 280px;"><h4 style="color:white;">😵‍💫 Fainting</h4><iframe width="100%" height="200" src="https://www.youtube.com/embed/LIiuqzvX4vs" allowfullscreen></iframe></div>
+
+  </div>
+</div>
+
+<script>
+  function appendMessage(sender, message) {
+    const chatBox = document.getElementById('chatBox');
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'msg ' + sender;
+    msgDiv.innerText = (sender === 'bot' ? '🤖 ' : '🧑 ') + message;
+    chatBox.appendChild(msgDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('userInput');
+    const message = input.value.trim();
+    if (!message) return;
+    appendMessage('user', message);
+    input.value = '';
+    handleBotReply(message.toLowerCase());
+  }
+
+  function quickReply(text) {
+    document.getElementById('userInput').value = text;
+    sendMessage();
+  }
+
+  function toggleSOS() {
+    const popup = document.getElementById('sosPopup');
+    popup.style.display = popup.style.display === 'block' ? 'none' : 'block';
+  }
+
+  function sendLocationAuto(service) {
+    appendMessage('bot', `Please share your location for ${service} help.`);
+    sendLocation();
+  }
+
+  function sendLocation() {
+    if (!navigator.geolocation) {
+      alert("Geolocation not supported.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      const coords = `My location: https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;
+      appendMessage('user', coords);
+      appendMessage('bot', "📍 Location received.");
+    }, function() {
+      alert("Unable to retrieve location.");
+    });
+  }
+
+  function handleBotReply(msg) {
+    if (msg.includes('ambulance')) {
+      appendMessage('bot', "🚑 Please share your location.");
+      sendLocation();
+    } else if (msg.includes('fire')) {
+      appendMessage('bot', "🔥 Fire emergency detected. Please share your location.");
+      sendLocation();
+    } else if (msg.includes('police')) {
+      appendMessage('bot', "🚓 Police emergency noted. Please share your location.");
+      sendLocation();
+    } else if (msg.includes('first aid')) {
+      appendMessage('bot', "🩺 First Aid:\n- Burns: Cool with water.\n- Cuts: Stop bleeding.\n- Choking: Heimlich maneuver.");
+    } else if (msg.includes('burn')) {
+      appendMessage('bot', "🔥 Burn Treatment:\n- Run under cool water.\n- Do NOT apply ice.\n- Cover with clean cloth.");
+    } else if (msg.includes('cut')) {
+      appendMessage('bot', "✂ Cut Care:\n- Apply pressure to stop bleeding.\n- Clean and cover the wound.");
+    } else if (msg.includes('faint')) {
+      appendMessage('bot', "😵‍💫 Fainting:\n- Lay the person down.\n- Elevate legs.\n- Loosen tight clothing.");
+    } else {
+      appendMessage('bot', "🤖 I'm here to assist. Please describe your emergency.");
+    }
+  }
+
+  function handleBodyClick(part) {
+    let response = '';
+    switch (part) {
+      case 'Hand':
+        response = '🖐 Hand Injury Help:\n- Wash wound.\n- Stop bleeding.\n- Use clean bandage.';
+        break;
+      case 'Head':
+        response = '🧠 Head Injury:\n- Check consciousness.\n- Apply cold compress.\n- Seek immediate help.';
+        break;
+      case 'Leg':
+        response = '🦵 Leg Injury:\n- Immobilize.\n- Elevate.\n- Apply ice.';
+        break;
+      case 'Chest':
+        response = '🫁 Chest Pain:\n- Stay calm.\n- Loosen clothes.\n- Get emergency help.';
+        break;
+      case 'Back':
+        response = '⬅ Back Injury:\n- Don’t move if severe.\n- Apply cold pack.\n- Call help.';
+        break;
+    }
+    appendMessage('bot', response);
+  }
+
+  // Close SOS popup when clicking outside
+  document.addEventListener('click', function(e) {
+    const popup = document.getElementById('sosPopup');
+    const sosBtn = document.querySelector('.sos-btn');
+    if (!popup.contains(e.target) && !sosBtn.contains(e.target)) {
+      popup.style.display = 'none';
+    }
+  });
+</script>
+
+</body>
+</html>
